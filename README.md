@@ -21,8 +21,9 @@ https://www.youtube.com/watch?v=l48u3C6O8pg
 
 Enjoy
 
+ps 1: je remplace des VP44 sur bmw, audi, saab, opel, tracteur MF , Class ... depuis 10 ans , Si tu veux que je repare et instal ta pompe en Belgique, France ou Lux , appel moi .
 
-ps : If you wand remplace PSG5( electronic board  on VP44 ) , use Project from VP44 explorer Greatwrk =>  
+ps 2 : If you wand remplace PSG5( electronic board  on VP44 ) , use Project from VP44 explorer Greatwrk =>  
 https://github.com/Greatwrk/VP44_ECM_cummins_project
 
 Last changes 23 12 2026 :
