@@ -26,26 +26,26 @@ const uint16_t RPM_LIMITE_ABSOLUE     = 4300; // Plafond absolu de securite mote
 const uint16_t DASHPOT_MAX_DESCENTE   = 90;   // Lacher de gaz vif : -90 tr/min toutes les 20 ms (-4500 tr/min/s)
 
 // Plages de quantite brute (unites trame 0x100)
-const uint16_t Q_MIN              = 0x0000; // 0
-const uint16_t Q_DEMARRAGE        = 0x0496; // 1174 brut (quantite demarrage reelle observee)
-const uint16_t Q_MAX              = 0x02F0; // 752 brut max en regulation
-const float    QI_DEPART          = 285.0f; // Dose de base ralenti
-const float    QI_MIN             = 250.0f; // Plancher integral : ralenti chaud a 850 tr/min
-const float    QI_MAX             = 430.0f; // Plafond integral borne
-const unsigned long DUREE_POST_DEM_MS = 700;  // Rampe courte de 0,7 s apres lancement
-const float    SURPLUS_POST_DEM   = 80.0f;  // Surplus leger (+80) decroissant sur 0,7 s
+const uint16_t Q_MIN              = xxxx; // 0
+const uint16_t Q_DEMARRAGE        = xxxx; // 1174 brut (quantite demarrage reelle observee)
+const uint16_t Q_MAX              = xxxx; // 752 brut max en regulation
+const float    QI_DEPART          =xxxx; // Dose de base ralenti
+const float    QI_MIN             =xxxx; // Plancher integral : ralenti chaud a 850 tr/min
+const float    QI_MAX             = xxxx; // Plafond integral borne
+const unsigned long DUREE_POST_DEM_MS = xxxx;  // Rampe courte de 0,7 s apres lancement
+const float    SURPLUS_POST_DEM   =xxxxf;  // Surplus leger (+80) decroissant sur 0,7 s
 
 // Gains du regulateur PI stable + soutien climatisation
-const float    KP_REGULATEUR      = 0.45f;
-const float    KI_REGULATEUR      = 0.005f;
-const float    BONUS_ANTI_CALAGE  = 75.0f;
+const float    KP_REGULATEUR      =xxxxf;
+const float    KI_REGULATEUR      = xxxx;
+const float    BONUS_ANTI_CALAGE  = xxxx;
 
 // Plage de calage PSG5 (valeur basse = PLUS D'AVANCE | valeur haute = PLUS DE RETARD)
-const uint16_t CALAGE_CONTACT     = 0x09BC; // 24.92 deg contact mis (pompe a l'arret)
-const uint16_t CALAGE_DEMARRAGE   = 0x04B0; // 12.00 deg : forte avance automatique au lancement pour demarrage franc
-const uint16_t CALAGE_ARRET_URG   = 0xFD55; // -6.83 deg (int16_t) lors d'une coupure STOP
-const uint16_t CALAGE_POT_AVANCE  = 0x0258; //  6.00 deg (Pot 2 a gauche = forte avance pour haut regime > 2800 tr/min)
-const uint16_t CALAGE_POT_RETARD  = 0x0898; // 22.00 deg (Pot 2 a droite = retard max sans butee ni fumee excessive)
+const uint16_t CALAGE_CONTACT     = xxxx; // 24.92 deg contact mis (pompe a l'arret)
+const uint16_t CALAGE_DEMARRAGE   =xxxx0; // 12.00 deg : forte avance automatique au lancement pour demarrage franc
+const uint16_t CALAGE_ARRET_URG   = xxxx; // -6.83 deg (int16_t) lors d'une coupure STOP
+const uint16_t CALAGE_POT_AVANCE  = xxxx; //  6.00 deg (Pot 2 a gauche = forte avance pour haut regime > 2800 tr/min)
+const uint16_t CALAGE_POT_RETARD  = xxxx8; // 22.00 deg (Pot 2 a droite = retard max sans butee ni fumee excessive)
 
 // Identifiants CAN emis vers la pompe VP44
 const uint32_t ID_316       = 0x316;
@@ -53,10 +53,10 @@ const uint32_t ID_329       = 0x329;
 const uint32_t ID_700       = 0x700;
 const uint32_t ID_CMD_POMPE = 0x100;
 
-uint8_t data316[8] = {0x27, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00};
-uint8_t data329[8] = {0x40, 0x76, 0xFF, 0x00, 0x00, 0x0B, 0x00, 0x00};
-uint8_t data700[8] = {0x56, 0xF9, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00};
-uint8_t data100[8] = {0x00, 0x00, 0x00, 0x00, 0x00, 0xBC, 0x09, 0x00};
+uint8_t data316[8] = {xxxx, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00};
+uint8_t data329[8] = {xxxx 0xFF, 0x00, 0x00, 0x0B, 0x00, 0x00};
+uint8_t data700[8] = xxxx9, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00};
+uint8_t data100[8] = {xxxx, 0x00, 0x00, 0x00, 0xBC, 0x09, 0x00};
 
 long unsigned int rxId = 0;
 unsigned char len = 0;
@@ -189,11 +189,11 @@ void readCanFeedback() {
     CAN.readMsgBuf(&rxId, &len, rxBuf);
     uint32_t id = rxId & 0x7FF;
 
-    if (id == 0x712) {
+    if (id ==xxxx) {
       lastRx712 = now;
     }
 
-    if (id == 0x112 && len >= 8) {
+    if (id == xxxx && len >= 8) {
       lastRx112 = now;
       pumpFlags = rxBuf[1];
       for (uint8_t i = 0; i < 8; i++) pump112[i] = rxBuf[i];
