@@ -3,7 +3,7 @@
 
 MCP_CAN CAN(9);
 
-// Broches Seeeduino V4.2 (selecteur sur 5V) version v 35
+// Broches Seeeduino V4.2 (selecteur sur 5V) version v 35 du 23 12 2026 OK sur ma vielle  BMW 320d 100kw de 560 000 km de 2000 boite automatique GM d origine :o)
 const uint8_t PIN_POT_RPM     = A0; // Consigne regime (850 a 4000 tr/min)
 const uint8_t PIN_POT_TIMING  = A1; // Consigne calage : gauche = PLUS D'AVANCE (6 deg) | droite = PLUS DE RETARD (22 deg)
 const uint8_t PIN_CMD_MARCHE  = A2; // SECURITE POSITIVE : +12V..14.8V via pont 100k/47k = MARCHE | Ouvert/0V = STOP
