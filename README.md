@@ -13,9 +13,10 @@ I faut couper le fil électrique mauve qui donne 12VDC sur la pin 5 de la VP44 p
 -10x +- résistors                                 5 €
                                            total 90 €
 
-A. Pompe Boîte Manuelle — Format A (0 470 504 005 / 004)
+A. Pompe Boîte Manuelle — Format A (0 470 504 005 / 004)  (échange : 0 986 444 004 ) et 0 470 504 004	0 986 444 003
+A+ ( automatique detection type of VP44 ) Bosch 0 470 504 025 (échange : 0 986 444 035)  BMW OE : 13 51 7 787 513 / 515
+B. Pompe Boîte Automatique — Format B (0 470 504 020)  (échange : 0 986 444 019 )
 
-B. Pompe Boîte Automatique — Format B (0 470 504 020)
 
 IDE software arduino encoding with mcp_can.h bibiliotheque
 https://www.youtube.com/watch?v=l48u3C6O8pg
@@ -28,7 +29,7 @@ ps 2 : If you wand remplace PSG5( electronic board  on VP44 ) , use Project from
 https://github.com/Greatwrk/VP44_ECM_cummins_project
 
 Last changes 26 12 2026 :
-•	Add 318D Manual gearbox type.
+•	Add 318D Manual gearbox type. Bosch 0 470 504 025 (échange : 0 986 444 035)  BMW OE : 13 51 7 787 513 / 515
 •	Passage à un régulateur PI (qi + 0.4 * e) : Sur un moteur diesel au ralenti, la quantité nécessaire varie selon la température d'huile, la charge de l'alternateur ou de la direction assistée. Avec un terme intégral (qi), si le moteur tourne encore trop vite au-dessus de la consigne (e < 0), qi baisse progressivement de 200 vers 100 ou 50 jusqu'à ce que le régime se stabilise exactement sur rpmCible sans avoir besoin de toucher à la coupure de sécurité.
 •	Verrouillage de Q_DEMARRAGE après 700 tr/min jusqu'à l'arrêt complet : Indispensable sur moteur réel. Sans ce verrou, si le moteur chute brièvement à 500 tr/min lors d'un lâcher d'embrayage, réinjecter d'un coup 1174 (quantité de démarrage à froid) provoquerait un à-coup violent. Le réarmer uniquement quand rpmMoteurReel == 0 reproduit le comportement d'un vrai calculateur.
 •	Marge de coupure portée à +700 tr/min : Une coupure de sécurité ne doit jamais être atteinte en fonctionnement normal ; à cible + 700 (soit 1550 tr/min au ralenti), le régulateur PI a tout l'espace nécessaire pour ramener le débit à 0 en douceur avant d'atteindre le coupe-circuit.
