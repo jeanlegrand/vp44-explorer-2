@@ -17,6 +17,7 @@ A. Pompe Boîte Manuelle — Format A (0 470 504 005 / 004)  (échange : 0 986 4
 A+ ( automatique detection type of VP44 ) Bosch 0 470 504 025 (échange : 0 986 444 035)  BMW OE : 13 51 7 787 513 / 515
 B. Pompe Boîte Automatique — Format B (0 470 504 020)  (échange : 0 986 444 019 )
 
+le 0986 est toujours le numéro inférieur au 0470 (005→004, 004→003, 020→019).
 
 IDE software arduino encoding with mcp_can.h bibiliotheque
 https://www.youtube.com/watch?v=l48u3C6O8pg
