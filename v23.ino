@@ -3,7 +3,9 @@
 
 MCP_CAN CAN(9);
 
-// Broches Seeeduino V4.2 (selecteur sur 5V) xxxxx  test sur ma 320d automatique et manuelle et ma 318d manuelle . Fonctionne bien . i faut couper le cable mauve qui pousse 12vdc sur la pin 5 de la vp44 pr quelle demarre . 
+// Broches Seeeduino V4.2 (selecteur sur 5V) xxxxx  test sur ma 320d automatique et manuelle et ma 318d manuelle . Fonctionne bien . 
+// Il faut couper le cable mauve qui pousse 12vdc sur la pin 5 de la vp44 pr quelle demarre . 
+//Code fait pour un moteur libre sans charge ( sauf la clim et l'alternateur ).
 const uint8_t PIN_POT_RPM     = A0; // Consigne regime (850 a 4000 tr/min)
 const uint8_t PIN_POT_TIMING  = A1; // Pot 2 symetrique : gauche (+8 deg avance) | milieu (0 deg) | droite (-8 deg)
 const uint8_t PIN_CMD_MARCHE  = A2; // SECURITE POSITIVE : +12V..14.8V via pont 100k/47k = MARCHE | Ouvert/0V = STOP
