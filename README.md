@@ -1,10 +1,11 @@
 #VP44-EXPLORER-2
 
-Remplace DDE 3.0 car to a Arduino uno board.
+Remplace DDE 3.0 car to a Arduino uno board. + Android APK application Com serial or Bluetooth for control emergency stop . Bon pour moi tester es pompes que je répare sur mon banc de test . 
 For Engines : 
 BMW 320d (1998–2001) : moteur 2.0 L M47D20, turbo — 100 kW (136 ch), couple 280 N·m. Automatique Gear or Manual⁠
 BMW 318d (2001–2003) : moteur 2.0 L M47D20, 85 kW (115 ch), couple 265 N·m. Only Manual Gear
-I faut couper le fil électrique mauve qui donne 12VDC sur la pin 5 de la VP44 pour désactivé  arrête par le calculateur déconnecter qui ne voit pas la communication avec la vp44 via le bus can. Avec ou sans le RPM venant du calculateur , pas d'importance .
+I faut couper le fil électrique mauve qui donne 12VDC sur la pin 5 de la VP44 pour pas désactivé a pompe .
+Déconnecter le calculateur edc 15m pour ne pas avoir de conflit de can bus can venant du dde 3.0 et en meme temps du seedouino v4.2 .  Avec ou sans le RPM venant du calculateur , pas d'importance .
 -1x Seeduino v4.2 or Arduino uno for exemple     60 €
 -1x Modul bus CAN MCP2515 with SPI TJA1050      10 €
 -2X 10K ohms potentiomètre                        5 €
