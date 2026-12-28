@@ -1,13 +1,24 @@
 #include <mcp_can.h>
 #include <SPI.h>
+#include <SoftwareSerial.h>
+
+// v51 : module Bluetooth HM-10 : D8 -> RXD du HM-10 (pont 1k/2k, 3,3 V) | A3 inutilise (reception) xxxxx
+SoftwareSerial bt(A3, 8);
+char btBuf[90];
+uint8_t btLen = 0, btPos = 0;
+// v53 : bouton STOP du tableau de bord. Commandes "#STOP" et "#GO" (USB ou Bluetooth : TXD du HM-10 -> A3)
+bool stopLogiciel = false;
+// v54 : le STOP du tableau de bord doit etre repete. Sans nouvelle commande, il est relache (liaison perdue)
+unsigned long dernierStop = 0;
+const unsigned long DELAI_LIAISON_STOP = 2500;
+char cmdUsb[8], cmdBt[8];
+uint8_t nUsb = 0, nBt = 0;
 
 MCP_CAN CAN(9);
 
-// Broches Seeeduino V4.2 (selecteur sur 5V) xxxxx  test sur ma 320d automatique et manuelle et ma 318d manuelle . Fonctionne bien . 
-// Il faut couper le cable mauve qui pousse 12vdc sur la pin 5 de la vp44 pr quelle demarre . 
-//Code fait pour un moteur libre sans charge ( sauf la clim et l'alternateur ).
+// Broches Seeeduino V4.2 (selecteur sur 5V)
 const uint8_t PIN_POT_RPM     = A0; // Consigne regime (850 a 4000 tr/min)
-const uint8_t PIN_POT_TIMING  = A1; // Pot 2 symetrique : gauche (+8 deg avance) | milieu (0 deg) | droite (-8 deg)
+const uint8_t PIN_POT_TIMING  = A1; // Pot 2 symetrique : gauche (+10 deg avance) | milieu (0 deg) | droite (-10 deg)
 const uint8_t PIN_CMD_MARCHE  = A2; // SECURITE POSITIVE : +12V..14.8V via pont 100k/47k = MARCHE | Ouvert/0V = STOP
 // [POT3_PHASE] const uint8_t PIN_POT_PHASE   = A3; // Potentiometre 10k : Reglage dephasage sortie D3 (0 a 45 deg vilo, 20 deg au milieu)
 // [POT3_PHASE] const uint8_t PIN_SIM_PMH     = 3;  // Sortie 5V carre (4 tops/tour moteur) -> vers interface 12V -> VP44 broche 8
@@ -20,36 +31,36 @@ const uint16_t SEUIL_MARCHE_MIN = 350;
 
 // Plages de regime moteur (tr/min vilebrequin)
 const uint16_t RPM_RALENTI            = 850;
-const uint16_t RPM_MAX_CONSIGNE       = 4000;
+const uint16_t RPM_MAX_CONSIGNE       = 5000; // v52
 const uint16_t RPM_SEUIL_LANCEMENT    = 700;
 const uint8_t  NB_TRAMES_CONFIRM_DEM  = 3;
-const uint16_t RPM_LIMITE_ABSOLUE     = 4300;
-const uint16_t DASHPOT_DESCENTE_HAUT  = 90;   // Descente rapide au-dessus de 1200 tr/min (-4500 tr/min/s)
-const uint16_t DASHPOT_DESCENTE_BAS   = 10;   // Atterrissage doux sous 1200 tr/min (-1000 tr/min/s) : evite la plongee au ralenti
+const uint16_t RPM_LIMITE_ABSOLUE     = 5250; // v52 : au-dessus de la consigne max
+const uint16_t DASHPOT_DESCENTE_HAUT  = xxxxx;   // Descente rapide au-dessus de 1200 tr/min (-4500 tr/min/s)
+const uint16_t DASHPOT_DESCENTE_BAS   = xxxxx;   // Atterrissage doux sous 1200 tr/min (-1000 tr/min/s) : evite la plongee au ralenti
 
 // Plages de quantite brute (unites trame 0x100) et demarrage adaptatif selon temperature carburant
 const uint16_t Q_MIN              = xxxxx;
-const uint16_t Q_DEM_CHAUD        = xxxxx; // xxxxx brut au lancement si T >= 10 C (releve DDE3.0 : ~1115)
-const uint16_t Q_DEM_FROID        = xxxxx; // xxxxx brut au lancement si T < 10 C  (releve DDE3.0 a 4 C : 1670)
-const uint16_t Q_MAX              = xxxxx; //xxxxx brut max en regulation
+const uint16_t Q_DEM_CHAUD        = xxxxx; // 1150 brut au lancement si T >= 10 C (releve DDE3.0 : ~1115)
+const uint16_t Q_DEM_FROID        =xxxxx; // 1670 brut au lancement si T < 10 C  (releve DDE3.0 a 4 C : 1670)
+const uint16_t Q_MAX              = xxxxx; // 752 brut max en regulation
 const float    QI_DEPART          = xxxxx;
-const float    QI_MIN             = xxxxx; // v44 : abaisse car les octets 2-3 ajoutent du debit a froid
-const float    QI_MAX             = xxxxx; // v44 : moteur froid (430 atteint en butee dans l'essai)
-const float    Q2_FROID           = xxxxx; // v44 : octets 2-3 de 0x100 (DDE d'origine a 4 C : 110..155)
+const float    QI_MIN             =xxxxx; // v44 : abaisse car les octets 2-3 ajoutent du debit a froid
+const float    QI_MAX             =xxxxx; // v44 : moteur froid (430 atteint en butee dans l'essai)
+const float    Q2_FROID           =xxxxx; // v44 : octets 2-3 de 0x100 (DDE d'origine a 4 C : 110..155)
 const unsigned long DUREE_POST_DEM_MS =xxxxx;
 const float    SURPLUS_POST_DEM   =xxxxx;
 
 // Gains du regulateur PI + soutien climatisation progressif
 const float    KP_REGULATEUR      = xxxxx;   // Passe dexxxxx : coup de pied immediat des que la consigne monte
-const float    KI_REGULATEUR      = xxxxx;  // Passe dexxxxx : stabilisation plus rapide au regime cible
-const float    BONUS_ANTI_CALAGE  = xxxxx;  // Passe de xxxxx : gros surplus de gasoil lors d'une forte demande
+const float    KI_REGULATEUR      =xxxxx;  // Passe de xxxxx : stabilisation plus rapide au regime cible
+const float    BONUS_ANTI_CALAGE  = xxxxx;  // Passe dexxxxx : gros surplus de gasoil lors d'une forte demande
 
 
 // Parametres d'avance PSG5 (recales sur DDE3.0 d'origine : 23.5 deg ralenti -> 32.8 deg a 4000 tr/min)
-const uint16_t CALAGE_CONTACT     =xxxxx; // xxxxx deg contact mis (pompe a l'arret)
-const uint16_t CALAGE_DEM_CHAUD   =xxxxx; // xxxxx deg au lancement si T >= 10 C (releve DDE3.0 : 26..30 deg)
-const uint16_t CALAGE_DEM_FROID   = xxxxx; // xxxxx deg au lancement si T < 10 C  (releve DDE3.0 a 4 C : 29 deg)
-const uint16_t CALAGE_ARRET_URG   = xxxxx; // xxxxx deg lors d'une coupure STOP
+const uint16_t CALAGE_CONTACT     = xxxxx; // 24.92 deg contact mis (pompe a l'arret)
+const uint16_t CALAGE_DEM_CHAUD   = xxxxx; // 27.00 deg au lancement si T >= 10 C (releve DDE3.0 : 26..30 deg)
+const uint16_t CALAGE_DEM_FROID   = xxxxx; // 29.00 deg au lancement si T < 10 C  (releve DDE3.0 a 4 C : 29 deg)
+const uint16_t CALAGE_ARRET_URG   = xxxxx; // -6.83 deg lors d'une coupure STOP
 const int16_t  CALAGE_MIN_SECUR   = 1200;   // 12.00 deg plancher securite
 const int16_t  CALAGE_MAX_SECUR   = 4200;   // 42.00 deg avance max autorisee
 
@@ -59,16 +70,16 @@ const uint32_t ID_329       = 0x329;
 const uint32_t ID_700       = 0x700;
 const uint32_t ID_CMD_POMPE = 0x100;
 
-uint8_t data316[8] = {xxxxx, 0x02, 0x00, 0x00, 0x00};
-uint8_t data329[8] = {xxxxx 0x00, 0x0B, 0x00, 0x00};
-uint8_t data700[8] = {xxxxx, 0x00, 0x00, 0x00, 0x00};
-uint8_t data100[8] = {xxxxx, 0x00, 0xBC, 0x09, 0x00};
+uint8_t data316[8] = {xxxxx, 0x00, 0x00, 0x00};
+uint8_t data329[8] = {xxxxx, 0x0B, 0x00, 0x00};
+uint8_t data700[8] = {xxxxx, 0x00, 0x00, 0x00};
+uint8_t data100[8] = {xxxxx, 0xBC, 0x09, 0x00};
 
 // v45 : detection automatique de la pompe. 0 = inconnue | 1 = 320d (0x100/0x112) | 2 = 318d (0x101/0x113)
 uint8_t typePompe = 0;
 // Valeurs 318d relevees sur logs d'origine (gazole 5,4 C)
-const uint16_t Q_DEM_FROID_318   = xxxxx; // 1750
-const uint16_t CALAGE_DEM_318    = xxxxx; // 28.00 deg
+const uint16_t Q_DEM_FROID_318   = 0x06D6; // 1750
+const uint16_t CALAGE_DEM_318    = 0x0AF0; // 28.00 deg
 const float    QI_DEPART_318     = 500.0f;
 const float    QI_MIN_318        = 250.0f;
 const float    QI_MAX_318        = 850.0f; // v48 : 650 etait trop juste au ralenti froid
@@ -76,9 +87,9 @@ const float    QI_MAX_318        = 850.0f; // v48 : 650 etait trop juste au rale
 const uint16_t RPM_RAL_FROID_318 = 1000;
 const unsigned long DUREE_RAL_FROID  = 45000; // maintien apres demarrage
 const unsigned long DUREE_DESC_FROID = 15000; // puis retour progressif a 850
-const float    Q_MAX_RAL_318     = xxxxx;   // plafond de debit, ralenti uniquement
-const float    BONUS_RAL_318     = xxxxx;
-uint8_t data701[8] = {xxxxx, 0x00, 0x00, 0x00, 0x00};
+const float    Q_MAX_RAL_318     = 1100.0f;   // plafond de debit, ralenti uniquement
+const float    BONUS_RAL_318     = 300.0f;
+uint8_t data701[8] = {0x56, 0xF9, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
 long unsigned int rxId = 0;
 unsigned char len = 0;
@@ -119,8 +130,8 @@ float qPI = QI_DEPART;
 
 const unsigned long PERIODE_100       = 5;   // 5 ms pour 0x100 : >= 2 trames par injection jusqu'a 4500 tr/min
 const unsigned long PERIODE_20        = 20;  // 20 ms pour 0x316, 0x329, 0x700
-const unsigned long DELAI_FILTRE_A2   = xxxxx;
-const unsigned long TIMEOUT_CAN_112   = xxxxx;
+const unsigned long DELAI_FILTRE_A2   = 80;
+const unsigned long TIMEOUT_CAN_112   = 250;
 
 uint16_t rpmPotBrut    = RPM_RALENTI;
 uint16_t rpmPotValide  = RPM_RALENTI;
@@ -128,7 +139,7 @@ uint16_t rpmCible      = RPM_RALENTI;
 unsigned long debutChutePotA0 = 0;
 
 uint16_t quantiteCalculee = 0;
-int16_t  offsetCalagePot  = 0; // Symetrique : +800 (gauche) .. 0 (milieu) .. -800 (droite)
+int16_t  offsetCalagePot  = 0; // Symetrique : +1000 (gauche) .. 0 (milieu) .. -1000 (droite)
 uint16_t calageEnvoye     = CALAGE_ARRET_URG;
 
 // [POT3_PHASE] void genererSignalVolantD3(uint16_t rpmMoteur) {
@@ -148,6 +159,25 @@ uint16_t calageEnvoye     = CALAGE_ARRET_URG;
 // [POT3_PHASE]     digitalWrite(PIN_SIM_PMH, etatSignalPmh ? HIGH : LOW);
 // [POT3_PHASE]   }
 // [POT3_PHASE] }
+
+void traiterCaractere(char c, char *cmd, uint8_t &n) {
+  if (c == '#') { cmd[0] = c; n = 1; return; }
+  if (n == 0) return;
+  if (c == '\n' || c == '\r') {
+    cmd[n] = 0;
+    n = 0;
+    if (strcmp(cmd, "#STOP") == 0) { stopLogiciel = true; dernierStop = millis(); }
+    else if (strcmp(cmd, "#GO") == 0) stopLogiciel = false; // accepte aussi moteur tournant
+    return;
+  }
+  if (n < 7) cmd[n++] = c; else n = 0;
+}
+
+void lireCommandes() {
+  while (Serial.available() > 0) traiterCaractere((char)Serial.read(), cmdUsb, nUsb);
+  while (bt.available() > 0) traiterCaractere((char)bt.read(), cmdBt, nBt);
+  if (stopLogiciel && millis() - dernierStop > DELAI_LIAISON_STOP) stopLogiciel = false; // deconnexion
+}
 
 void lireEntrees() {
   formatB_Auto = (typePompe != 2) && (digitalRead(PIN_JMP_FORMAT) == LOW); // 318d : disposition format A, D6 ignore
@@ -169,7 +199,7 @@ void lireEntrees() {
   // [POT3_PHASE] for (uint8_t i = 0; i < 8; i++) sommePhase += analogRead(PIN_POT_PHASE);
   // [POT3_PHASE] dephasageDeg = map(sommePhase / 8, 0, 1023, 0, 450) / 10.0f;
 
-  uint16_t adcRpm = sommeRpm / 8;
+  uint16_t adcRpm = sommeRpm / 4; // v50 : 4 lectures, donc diviser par 4
   rpmPotBrut = map(adcRpm, 0, 1023, RPM_RALENTI, RPM_MAX_CONSIGNE);
 
   if (rpmPotValide > rpmPotBrut && (rpmPotValide - rpmPotBrut) > 800) {
@@ -182,8 +212,8 @@ void lireEntrees() {
     rpmPotValide = rpmPotBrut;
   }
 
-  // Pot 2 (A1) symetrique : 0 (gauche) -> +8.00 deg | 512 (milieu) -> 0.00 deg | 1023 (droite) -> -8.00 deg
-  offsetCalagePot = (int16_t)map(sommeT / 8, 0, 1023, 800, -800);
+  // Pot 2 (A1) symetrique : 0 (gauche) -> +10.00 deg | 512 (milieu) -> 0.00 deg | 1023 (droite) -> -10.00 deg
+  offsetCalagePot = (int16_t)map(sommeT / 8, 0, 1023, 1000, -1000);
   if (offsetCalagePot > -100 && offsetCalagePot < 100) offsetCalagePot = 0; // v48 : zone neutre +/-1 deg au milieu
   lectureA2  = sommeMarche / 8;
 
@@ -196,6 +226,8 @@ void lireEntrees() {
     debutAppuiStop = 0;
     arretDemande = false;
   }
+
+  if (stopLogiciel) arretDemande = true; // v53 : meme effet que l'interrupteur
 
   if (arretDemande && !etatPrecedentArret) {
     Serial.print(">>> STOP SECURITE POSITIVE (A2 ADC="); Serial.print(lectureA2); Serial.println(") <<<");
@@ -271,8 +303,8 @@ void readCanFeedback() {
 
 // Courbe d'avance relevee sur le DDE d'origine de la 318d
 int32_t avanceOrigine318(uint16_t rpm) {
-  static const uint16_t R[] = { xxxxx};
-  static const uint16_t A[] = {xxxxx0};
+  static const uint16_t R[] = { 850, 1000, 1750, 2000, 2500, 3000, 3500, 4000};
+  static const uint16_t A[] = {2500, 2590, 2575, 2740, 2790, 2860, 2960, 3230};
   // v48 : quand le regime plonge sous 850, le DDE d'origine ajoute de l'avance (environ 27.5 deg)
   if (rpm <= R[0]) return map(constrain(rpm, (uint16_t)600, (uint16_t)850), 600, 850, 2750, A[0]);
   for (uint8_t i = 1; i < 8; i++) {
@@ -412,8 +444,9 @@ pinMode(PIN_JMP_ALLOW_Q, INPUT_PULLUP);
 digitalWrite(PIN_LED_DEF, HIGH);
 digitalWrite(PIN_LED_INJ, LOW);
 Serial.begin(115200);
+bt.begin(9600);
 if (CAN.begin(MCP_ANY, CAN_500KBPS, MCP_8MHZ) == CAN_OK) {
-Serial.println("MCP2515 OK - Controleur VP44 v48 (318d : ralenti froid, affichage Pot2)");
+Serial.println("MCP2515 OK - Controleur VP44 v54 (STOP tableau de bord, relache si deconnexion)");
 } else {
 Serial.println("Erreur MCP2515 !");
 while (1) { digitalWrite(PIN_LED_DEF, !digitalRead(PIN_LED_DEF)); delay(100); }
@@ -422,6 +455,7 @@ CAN.setMode(MCP_NORMAL);
 lireEntrees();
 }
 void loop() {
+lireCommandes();
 lireEntrees();
 readCanFeedback();
 majTramesModeAutonome();
@@ -451,6 +485,7 @@ Serial.print(" | Pot2:"); Serial.print(offsetCalagePot / 100.0f, 1);
 Serial.print(" | Cal:"); Serial.print(calageDeg, 2);
 // [POT3_PHASE] Serial.print("deg | PhaseD3:"); Serial.print(dephasageDeg, 1);
 Serial.print("deg | T:"); Serial.print(tempCarburantC, 1); Serial.print("C");
+Serial.print(" | BTN:"); Serial.print(stopLogiciel ? 1 : 0);
 if (lastRx112 != 0) {
 if (!formatB_Auto && (*(p112 + 7) == 0x00)) {
 Serial.print("  <-- ALERTE: Pompe AUTO detectee sur cavalier MANUELLE (relier D6 a GND) !");
@@ -459,7 +494,20 @@ Serial.print("  <-- ALERTE: Pompe MANUELLE detectee sur cavalier AUTO (ouvrir D6
 }
 }
 Serial.println();
+// v51 : ligne compacte pour le Bluetooth (envoyee ensuite octet par octet)
+if (btPos >= btLen) {
+uint8_t etat = arretDemande ? 0 : (coupureSurRegime ? 1 : (injectionActive ? (!demarrageTermine ? 2 : 3) : 4));
+int n = snprintf(btBuf, sizeof(btBuf), "D;%u;%u;%u;%u;%u;%u;%u;%u;%u;%d;%u;%d;%d;%d;%u\n",
+(unsigned)typePompe, (unsigned)formatB_Auto, (unsigned)debitAutoriseHW, (unsigned)pumpFlags,
+(unsigned)rx712Actif, (unsigned)etat, (unsigned)rpmMoteur, (unsigned)rpmCible, (unsigned)quantiteCalculee,
+(int)qi, (unsigned)((uint16_t)data100[2] | ((uint16_t)data100[3] << 8)),
+(int)(offsetCalagePot / 10), (int)(int16_t)calageEnvoye, (int)(tempCarburantC * 10.0f), (unsigned)stopLogiciel);
+btLen = (n > 0 && n < (int)sizeof(btBuf)) ? n : 0;
+btPos = 0;
 }
+}
+// v51 : un seul octet par tour de boucle (environ 1 ms) pour ne pas retarder les trames CAN
+if (btPos < btLen) bt.write((uint8_t)btBuf[btPos++]);
 if (now - lastSend100 >= PERIODE_100) {
 lastSend100 = now;
 if (typePompe != 0) CAN.sendMsgBuf(ID_CMD_POMPE + (typePompe == 2 ? 1 : 0), 0, 8, data100);
